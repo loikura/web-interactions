@@ -40,7 +40,7 @@ export function bindPointerDrag(handle, { scrollArea, move, finish }) {
     if (dragged) finish(commit);
   }
 
-  handle.addEventListener('pointerdown', event => {
+  function onPointerDown(event) {
     if (event.button !== 0 || !event.isPrimary || start) return;
     start = current = event;
     listeners = new AbortController();
@@ -55,6 +55,14 @@ export function bindPointerDrag(handle, { scrollArea, move, finish }) {
       if (cancel.pointerId === start.pointerId) stop(false);
     }, options);
     document.defaultView.addEventListener('blur', () => stop(false), options);
+    handle.addEventListener('lostpointercapture', lost => {
+      if (lost.pointerId === start?.pointerId) stop(false);
+    }, options);
     handle.setPointerCapture(event.pointerId);
-  });
+  }
+  handle.addEventListener('pointerdown', onPointerDown);
+  return () => {
+    handle.removeEventListener('pointerdown', onPointerDown);
+    if (start) stop(false);
+  };
 }
